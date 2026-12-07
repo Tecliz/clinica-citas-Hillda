@@ -1,0 +1,404 @@
+{
+  "info": {
+    "name": "Grupo 05 - Clínica El Buen Pastor",
+    "description": "Pruebas funcionales representativas de la API. Iniciar la API desde cero y ejecutar las 10 solicitudes en orden, una sola iteración. El paso 01 prepara fechas locales de Lima a siete días. Los errores esperados son pruebas exitosas cuando coinciden con el código HTTP y ProblemDetails. Reiniciar la API antes de repetir.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "fecha10",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fecha1015",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fecha15",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "citaId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Listar citas precargadas (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/citas",
+        "description": "Confirma dos citas iniciales al iniciar la API y prepara las fechas de toda la colección.\nResultado esperado: HTTP 200."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const lima = new Date(Date.now() - 5*60*60*1000);",
+              "lima.setUTCDate(lima.getUTCDate() + 7);",
+              "const fecha = lima.toISOString().slice(0,10);",
+              "const horas = {fecha10:\"10:00:00\",fecha1015:\"10:15:00\",fecha15:\"15:00:00\"};",
+              "Object.entries(horas).forEach(([k,v]) => pm.collectionVariables.set(k, fecha+\"T\"+v));",
+              "pm.collectionVariables.unset(\"citaId\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 esperado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Contenido esperado\", function () {",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.length).to.eql(2);",
+              "  pm.expect(r.map(x => x.estado)).to.include(\"Pendiente\");",
+              "  pm.expect(r.map(x => x.estado)).to.include(\"Confirmada\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Crear cita válida (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/citas",
+        "description": "Crear cita válida\nResultado esperado: HTTP 201.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pacienteId\": 1,\n  \"medicoId\": 1,\n  \"fechaHora\": \"{{fecha10}}\",\n  \"motivo\": \"Consulta general de control\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201 esperado\", function () { pm.response.to.have.status(201); });",
+              "if (pm.response.code === 201) { const r = pm.response.json(); pm.collectionVariables.set(\"citaId\", r.id); pm.test(\"ID generado\", function () { pm.expect(r.id).to.be.above(0); }); }",
+              "pm.test(\"Contenido esperado\", function () {",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.estado).to.eql(\"Pendiente\");",
+              "  pm.expect(r.duracionMinutos).to.eql(30);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Rechazar cruce del médico (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/citas",
+        "description": "Rechazar cruce del médico\nResultado esperado: HTTP 409.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pacienteId\": 2,\n  \"medicoId\": 1,\n  \"fechaHora\": \"{{fecha1015}}\",\n  \"motivo\": \"Consulta general de control\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409 esperado\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"ProblemDetails\", function () { const r = pm.response.json(); pm.expect(r.status).to.eql(409); pm.expect(r.title).to.be.a(\"string\"); });",
+              "pm.test(\"Contenido esperado\", function () {",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.detail).to.include(\"médico\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Rechazar fecha omitida y datos inválidos (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/citas",
+        "description": "Rechazar fecha omitida y datos inválidos\nResultado esperado: HTTP 400.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pacienteId\": 0,\n  \"medicoId\": 1,\n  \"motivo\": \"\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400 esperado\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"ProblemDetails\", function () { const r = pm.response.json(); pm.expect(r.status).to.eql(400); pm.expect(r.title).to.be.a(\"string\"); });",
+              "pm.test(\"Contenido esperado\", function () {",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.errors).to.be.an(\"object\");",
+              "  pm.expect(Object.keys(r.errors).map(x=>x.toLowerCase())).to.include(\"fechahora\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Rechazar fecha pasada (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/citas",
+        "description": "Rechazar fecha pasada\nResultado esperado: HTTP 422.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pacienteId\": 1,\n  \"medicoId\": 1,\n  \"fechaHora\": \"2000-01-01T10:00:00\",\n  \"motivo\": \"Consulta general de control\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422 esperado\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"ProblemDetails\", function () { const r = pm.response.json(); pm.expect(r.status).to.eql(422); pm.expect(r.title).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Consultar cita inexistente (404)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/citas/999999",
+        "description": "Consultar cita inexistente\nResultado esperado: HTTP 404."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404 esperado\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"ProblemDetails\", function () { const r = pm.response.json(); pm.expect(r.status).to.eql(404); pm.expect(r.title).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Confirmar cita (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/citas/{{citaId}}/confirmar",
+        "description": "Confirmar cita\nResultado esperado: HTTP 200."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 esperado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Contenido esperado\", function () {",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.estado).to.eql(\"Confirmada\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. Reprogramar cita confirmada (200)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/citas/{{citaId}}/reprogramar",
+        "description": "Reprogramar cita confirmada\nResultado esperado: HTTP 200.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nuevaFechaHora\": \"{{fecha15}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 esperado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Contenido esperado\", function () {",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.estado).to.eql(\"Pendiente\");",
+              "  pm.expect(r.fechaHora).to.eql(pm.collectionVariables.get(\"fecha15\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. Cancelar cita mediante DELETE lógico (200)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/citas/{{citaId}}",
+        "description": "Cancela la cita creada y reprogramada en los pasos anteriores, conservando su registro.\nResultado esperado: HTTP 200."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 esperado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Contenido esperado\", function () {",
+              "  const r = pm.response.json();",
+              "  pm.expect(r.estado).to.eql(\"Cancelada\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Rechazar segunda cancelación (422)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/citas/{{citaId}}",
+        "description": "Comprueba que una cita cancelada no admite una segunda cancelación.\nResultado esperado: HTTP 422."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422 esperado\", function () { pm.response.to.have.status(422); });",
+              "pm.test(\"ProblemDetails\", function () { const r = pm.response.json(); pm.expect(r.status).to.eql(422); pm.expect(r.title).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
