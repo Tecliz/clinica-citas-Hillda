@@ -13,7 +13,7 @@ API REST en C# y ASP.NET Core (.NET 10) para gestionar pacientes, médicos y cit
 | Integrantes | Calderon Agip Jose Orlando |
 | | Pomacarhua Alberco Hilda Lisbet |
 | | Querevalu Puescas Elmer David |
-| Repositorio | [grupo5_citas_medicas](https://github.com/orlandoCalderon7/grupo5_citas_medicas) |
+| Repositorio | [grupo5_citas_medicas]([clinica-citas-Hillda](https://github.com/Tecliz/clinica-citas-Hillda)) |
 
 ## Indice
 
@@ -35,18 +35,17 @@ API REST en C# y ASP.NET Core (.NET 10) para gestionar pacientes, médicos y cit
 Desde una terminal PowerShell:
 
 ```powershell
-git clone https://github.com/orlandoCalderon7/grupo5_citas_medicas.git
+git clone [clinica-citas-Hillda](https://github.com/Tecliz/clinica-citas-Hillda)
 cd grupo5_citas_medicas
 dotnet restore
 dotnet build --no-restore
 dotnet run --project src/ClinicaElBuenPastor.Api --launch-profile http --urls "http://localhost:5000"
 ```
 
-Si ya tienes el repositorio, abre su carpeta en vez de clonarlo nuevamente. Mantén la consola abierta.
+Si ya tienes el repositorio, abre la carpeta en vez de clonarlo nuevamente. Mantén la consola abierta.
 
 - API: `http://localhost:5000/api/citas`
-- Scalar (Development): `http://localhost:5000/scalar/v1`
-- OpenAPI (Development): `http://localhost:5000/openapi/v1.json`
+
 
 El perfil `http` establece `ASPNETCORE_ENVIRONMENT=Development`. El puerto de ejecución se establece explícitamente en 5000. Para detener la aplicación, pulsa `Ctrl+C`.
 
@@ -282,4 +281,3 @@ Los valores anteriores son resultados esperados. La evidencia real se obtiene al
 
 La API aplica una arquitectura por capas, usa inyección de dependencias y separa la validación de entrada de las reglas de negocio. El manejo de estados conserva el historial de citas y los controles de disponibilidad reducen conflictos. La documentación de respuestas HTTP y la colección automatizada permiten comprobar el comportamiento del sistema sin depender de una base de datos.
 
-Ver [observaciones y cambios](docs/OBSERVACIONES_Y_CAMBIOS.md) y [guía de presentación](docs/GUIA_PRESENTACION.md).
