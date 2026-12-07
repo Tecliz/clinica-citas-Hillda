@@ -35,7 +35,7 @@ API REST en C# y ASP.NET Core (.NET 10) para gestionar pacientes, médicos y cit
 Desde una terminal PowerShell:
 
 ```powershell
-git clone [clinica-citas-Hillda](https://github.com/Tecliz/clinica-citas-Hillda)
+git clone https://github.com/orlandoCalderon7/grupo5_citas_medicas.git
 cd grupo5_citas_medicas
 dotnet restore
 dotnet build --no-restore
