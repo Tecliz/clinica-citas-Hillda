@@ -36,7 +36,7 @@ Desde una terminal PowerShell:
 
 ```powershell
 git clone https://github.com/Tecliz/clinica-citas-Hillda
-cd grupo5_citas_medicas
+cd clinica-citas-Hillda
 dotnet restore
 dotnet build --no-restore
 dotnet run --project src/ClinicaElBuenPastor.Api --launch-profile http --urls "http://localhost:5000"
